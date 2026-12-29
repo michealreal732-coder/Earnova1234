@@ -1,4 +1,4 @@
-FROM node:24-alpine
+FROM node:26-alpine
 
 RUN echo "os-refresh 2026-12-29" && apk upgrade --no-cache
 
