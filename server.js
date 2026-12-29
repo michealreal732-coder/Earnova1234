@@ -122,9 +122,16 @@ app.post('/api/auth/signup', async (req, res) => {
   const existing = await db.get('SELECT id FROM users WHERE email = ?', [email]);
   if (existing) return jsonError(res, 409, 'An account with that email already exists');
 
+  // When ADMIN_EMAIL is configured only that address gets admin rights.
+  // Without it, the very first account bootstraps the administrator.
   const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL);
-  const adminCount = await db.get('SELECT COUNT(*) AS count FROM users WHERE is_admin = 1');
-  const isAdmin = (adminEmail && email === adminEmail) || Number(adminCount.count) === 0;
+  let isAdmin = false;
+  if (adminEmail) {
+    isAdmin = email === adminEmail;
+  } else {
+    const adminCount = await db.get('SELECT COUNT(*) AS count FROM users WHERE is_admin = 1');
+    isAdmin = Number(adminCount.count) === 0;
+  }
 
   const { hash, salt } = hashPassword(password);
   const user = {
